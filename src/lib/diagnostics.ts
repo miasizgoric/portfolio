@@ -14,6 +14,8 @@ export const diag = {
   errors: [] as string[],
   info: '',
   gpu: '',
+  // where the phone-tilt look stands: off, blocked, waiting for a tap, live
+  tilt: 'off',
 }
 
 function pushError(message: string) {

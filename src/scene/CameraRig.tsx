@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { rooms, PLAYER_START, EYE_HEIGHT } from '@/data/rooms'
 import { resolveMove, isInBounds, findRoomAt, groundHeightAt } from '@/lib/collision'
+import { dropTurn, startDeviceTilt, takeTurn } from '@/lib/deviceTilt'
 import { DEBUG } from '@/lib/diagnostics'
 import { BASE_R as STICK_RADIUS } from '@/lib/stickPose'
 import { useGalleryStore } from '@/store/useGalleryStore'
@@ -132,6 +133,8 @@ export function CameraRig() {
 
     // Touch: the left half of the screen is a floating move stick, the right half drags to look.
     const touches = new Map<number, { role: 'move' | 'look'; x: number; y: number }>()
+    // The phone's motion sensors are only read on a device that has been touched, which on iOS is also what lets the permission prompt appear.
+    let stopTilt: (() => void) | undefined
     const updateStick = (id: number, x: number, y: number) => {
       const t = touches.get(id)
       if (!t) return
@@ -147,6 +150,7 @@ export function CameraRig() {
     }
     const handleDown = (e: PointerEvent) => {
       if (e.pointerType !== 'touch') return
+      stopTilt ??= startDeviceTilt()
       const role = e.clientX < window.innerWidth / 2 ? 'move' : 'look'
       touches.set(e.pointerId, { role, x: e.clientX, y: e.clientY })
       el.setPointerCapture(e.pointerId)
@@ -203,6 +207,7 @@ export function CameraRig() {
 
     // Opening the My Work page pauses the scene; a finger or key held at that moment would otherwise still count as pressed when it comes back.
     const unsubscribe = useGalleryStore.subscribe((state, prev) => {
+      if (state.paused !== prev.paused) dropTurn()
       if (!state.paused || prev.paused) return
       touches.clear()
       stick.current.x = 0
@@ -218,6 +223,7 @@ export function CameraRig() {
     el.addEventListener('pointerleave', handleLeave)
     return () => {
       unsubscribe()
+      stopTilt?.()
       el.removeEventListener('pointerdown', handleDown)
       el.removeEventListener('pointerup', handleUp)
       el.removeEventListener('pointercancel', handleUp)
@@ -260,6 +266,9 @@ export function CameraRig() {
         target.current.yaw -= Math.sign(cursor.current.x) * strength * EDGE_TURN_SPEED * delta
       }
     }
+    const phoneTurn = takeTurn()
+    target.current.yaw += phoneTurn.yaw
+    target.current.pitch = THREE.MathUtils.clamp(target.current.pitch + phoneTurn.pitch, -PITCH_LIMIT, PITCH_LIMIT)
     if (turnLeft) target.current.yaw += KEY_TURN_SPEED * delta
     if (turnRight) target.current.yaw -= KEY_TURN_SPEED * delta
 
