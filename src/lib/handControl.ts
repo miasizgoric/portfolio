@@ -1,11 +1,11 @@
-import type { NormalizedLandmark } from '@mediapipe/tasks-vision'
+import type { Landmark, NormalizedLandmark } from '@mediapipe/tasks-vision'
 import wasmLoaderPath from '../../node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal.js?url'
 import wasmBinaryPath from '../../node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal.wasm?url'
 import { diag } from '@/lib/diagnostics'
 import { useGalleryStore } from '@/store/useGalleryStore'
 
 // Webcam hand control, the desktop counterpart of the touch controls: a pinch on the left half of the picture is a floating move stick, a pinch on the right half drags to look.
-// A hand that is not pinching does nothing, so hands can move freely without moving the scene.
+// An open palm flies up and a fist comes down; any other hand that is not pinching does nothing.
 // The picture never leaves the computer: the library and the model are served by the site itself.
 // The version is pinned to 0.10.17, as later ones report usage to Google.
 
@@ -27,6 +27,8 @@ const TURN_RAMP = 0.12
 const TURN_TRAVEL = 0.05
 const TURN_SPEED = 1.8
 const SMOOTHING = 0.6
+// a palm or fist has to be held this long, so a hand passing through the shape does not take off
+const POSE_HOLD_MS = 400
 
 type Role = 'move' | 'look'
 interface Point {
@@ -39,8 +41,10 @@ const held: Record<Role, Point | null> = { move: null, look: null }
 const anchor: Record<Role, Point> = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 } }
 
 // spin is the turning rate asked for at the edge, in radians per second
-const input = { x: 0, y: 0, yaw: 0, pitch: 0, spin: 0 }
-const taken = { x: 0, y: 0, yaw: 0, pitch: 0 }
+// lift is 1 to rise, -1 to come down
+const input = { x: 0, y: 0, yaw: 0, pitch: 0, spin: 0, lift: 0 }
+const taken = { x: 0, y: 0, yaw: 0, pitch: 0, lift: 0 }
+let pose = { lift: 0, since: 0 }
 
 export const handVideo = document.createElement('video')
 handVideo.muted = true
@@ -68,8 +72,8 @@ function startDetector(): Promise<Worker> {
       busy = false
       // a result can still arrive after the switch was turned off or My Work was opened
       if (!handVideo.srcObject || useGalleryStore.getState().paused) return
-      applyHands(data.landmarks, handVideo.videoWidth / handVideo.videoHeight)
-      diag.hands = `${data.landmarks.length} seen, ${data.ms.toFixed(0)} ms per frame`
+      applyHands(data.landmarks, data.worldLandmarks, handVideo.videoWidth / handVideo.videoHeight)
+      diag.hands = `${data.landmarks.length} seen, ${data.ms.toFixed(0)} ms per frame, lift ${input.lift}`
     }
     worker.postMessage({ wasm: { wasmLoaderPath, wasmBinaryPath } })
   })
@@ -77,7 +81,18 @@ function startDetector(): Promise<Worker> {
 
 function release() {
   held.move = held.look = null
-  input.x = input.y = input.yaw = input.pitch = input.spin = 0
+  input.x = input.y = input.yaw = input.pitch = input.spin = input.lift = 0
+  pose = { lift: 0, since: 0 }
+}
+
+// Read from the metric 3d points, as a finger aimed at the camera looks folded in the flat picture.
+// A finger is out when its tip is farther from the wrist than its middle joint; the thumb when its tip is farther from the base of the little finger than its last joint.
+function shapeOf(points: Landmark[]): 'palm' | 'fist' | null {
+  const distance = (a: number, b: number) =>
+    Math.hypot(points[a].x - points[b].x, points[a].y - points[b].y, points[a].z - points[b].z)
+  const out = [8, 12, 16, 20].filter((tip) => distance(0, tip) > distance(0, tip - 2) * 1.1).length
+  if (out === 0) return 'fist'
+  return out === 4 && distance(4, 17) > distance(3, 17) * 1.05 ? 'palm' : null
 }
 
 // The picture is mirrored, so that moving a hand to the right moves it right on screen.
@@ -91,8 +106,20 @@ function readHand(points: NormalizedLandmark[], aspect: number) {
   }
 }
 
-function applyHands(hands: NormalizedLandmark[][], aspect: number) {
-  const free = hands.map((points) => readHand(points, aspect))
+function applyLift(shapes: ReturnType<typeof shapeOf>[]) {
+  // a palm and a fist at once cancel each other
+  const wanted = Number(shapes.includes('palm')) - Number(shapes.includes('fist'))
+  const now = performance.now()
+  if (wanted !== pose.lift) pose = { lift: wanted, since: now }
+  input.lift = now - pose.since >= POSE_HOLD_MS ? wanted : 0
+  if (input.lift) useGalleryStore.getState().setHasMoved()
+}
+
+function applyHands(hands: NormalizedLandmark[][], world: Landmark[][], aspect: number) {
+  const shapes = world.map(shapeOf)
+  applyLift(shapes)
+  // a fist brings thumb and finger together too, and must not count as a pinch
+  const free = hands.filter((_, i) => shapes[i] !== 'fist').map((points) => readHand(points, aspect))
 
   for (const role of ['move', 'look'] as const) {
     const last = held[role]

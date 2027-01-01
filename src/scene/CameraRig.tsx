@@ -275,8 +275,11 @@ export function CameraRig() {
     camera.rotation.set(look.current.pitch, look.current.yaw, 0)
 
     const { forward, back, left, right } = keys.current
+    // an open palm takes off by itself, without the double tap of the keyboard
+    if (hand.lift > 0 && !useGalleryStore.getState().flying) useGalleryStore.getState().toggleFlying()
     const isFlying = useGalleryStore.getState().flying
-    const { up, down } = keys.current
+    const up = keys.current.up || hand.lift > 0
+    const down = keys.current.down || hand.lift < 0
 
     // a finger on the stick wins over a hand in front of the camera
     const { x: stickX, y: stickY } = stick.current.x || stick.current.y ? stick.current : hand
@@ -333,6 +336,9 @@ export function CameraRig() {
       if (up) camera.position.y += FLY_LIFT * delta
       if (down) camera.position.y -= FLY_LIFT * delta
       camera.position.y = Math.max(camera.position.y, groundY + FLY_CLEARANCE)
+      // A fist held all the way down lands, but only where there is somewhere to stand.
+      const grounded = camera.position.y <= groundY + FLY_CLEARANCE
+      if (hand.lift < 0 && grounded && isInBounds(rooms, camera.position.x, camera.position.z)) useGalleryStore.getState().toggleFlying()
     } else {
       const standY = groundY + EYE_HEIGHT
       const step = Math.min(delta, 0.05)

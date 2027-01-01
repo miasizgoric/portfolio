@@ -38,15 +38,11 @@ export function HandPreview() {
   if (!visible) return null
 
   return (
-    <div className="pointer-events-none fixed bottom-4 right-4 z-30 w-56 font-mono text-[10px] lowercase tracking-[0.2em] text-white/70">
+    <div className="pointer-events-none fixed bottom-4 right-4 z-30 w-56">
       <div ref={frame} className="relative overflow-hidden rounded-xl border border-white/20 bg-black/40">
         <span ref={move} className="absolute z-10 hidden h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-400" />
         <span ref={look} className="absolute z-10 hidden h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white" />
       </div>
-      <p className="mt-2 flex justify-between px-1">
-        <span>pinch: walk</span>
-        <span>pinch: look</span>
-      </p>
     </div>
   )
 }

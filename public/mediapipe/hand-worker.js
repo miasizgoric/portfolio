@@ -10,9 +10,9 @@ let detector
 onmessage = async ({ data }) => {
   if (data.frame) {
     const start = performance.now()
-    const { landmarks } = detector.detectForVideo(data.frame, start)
+    const { landmarks, worldLandmarks } = detector.detectForVideo(data.frame, start)
     data.frame.close()
-    postMessage({ landmarks, ms: performance.now() - start })
+    postMessage({ landmarks, worldLandmarks, ms: performance.now() - start })
     return
   }
   try {
