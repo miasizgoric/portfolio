@@ -16,8 +16,18 @@ const PINCH_OFF = 0.5
 const SAME_HAND = 0.25
 // distances are in picture heights
 const STICK_DEAD = 0.02
-const STICK_FULL = 0.14
-const LOOK_SPEED = 3
+// while the prototype is being tuned, ?look=1.5 or ?walk=0.7 in the address scales either sensitivity
+const tuning = (name: string) => Number(new URLSearchParams(location.search).get(name)) || 1
+const STICK_FULL = 0.14 / tuning('walk')
+const LOOK_SPEED = 3 * tuning('look')
+// A look pinch held near the side of the picture keeps turning, so the visitor can face backwards without dragging again and again.
+// The shares are of the picture width; the turn to the left starts near the middle, as the right hand cannot comfortably reach the far side.
+const TURN_RIGHT_FROM = 0.8
+const TURN_LEFT_FROM = 0.55
+const TURN_RAMP = 0.12
+// how far the pinch must have travelled towards a side first, so that one begun there does not start spinning on its own
+const TURN_TRAVEL = 0.05
+const TURN_SPEED = 1.8
 const SMOOTHING = 0.6
 
 type Role = 'move' | 'look'
@@ -26,11 +36,12 @@ interface Point {
   y: number
 }
 
-// where each role's pinch is now, and where the move pinch began
+// where each role's pinch is now, and where it began
 const held: Record<Role, Point | null> = { move: null, look: null }
-let anchor: Point = { x: 0, y: 0 }
+const anchor: Record<Role, Point> = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 } }
 
-const input = { x: 0, y: 0, yaw: 0, pitch: 0 }
+// spin is the turning rate asked for at the edge, in radians per second
+const input = { x: 0, y: 0, yaw: 0, pitch: 0, spin: 0 }
 const taken = { x: 0, y: 0, yaw: 0, pitch: 0 }
 
 export const handVideo = document.createElement('video')
@@ -68,7 +79,7 @@ function startDetector(): Promise<Worker> {
 
 function release() {
   held.move = held.look = null
-  input.x = input.y = input.yaw = input.pitch = 0
+  input.x = input.y = input.yaw = input.pitch = input.spin = 0
 }
 
 // The picture is mirrored, so that moving a hand to the right moves it right on screen.
@@ -109,20 +120,29 @@ function applyHands(hands: NormalizedLandmark[][], aspect: number) {
     const role: Role = hand.x < aspect / 2 ? 'move' : 'look'
     if (held[role]) continue
     held[role] = { x: hand.x, y: hand.y }
-    if (role === 'move') anchor = { x: hand.x, y: hand.y }
+    anchor[role] = { x: hand.x, y: hand.y }
     useGalleryStore.getState().setHasMoved()
   }
 
   input.x = input.y = 0
   if (held.move) {
-    const dx = held.move.x - anchor.x
-    const dy = held.move.y - anchor.y
+    const dx = held.move.x - anchor.move.x
+    const dy = held.move.y - anchor.move.y
     const length = Math.hypot(dx, dy)
     if (length > STICK_DEAD) {
       const push = Math.min((length - STICK_DEAD) / (STICK_FULL - STICK_DEAD), 1)
       input.x = (dx / length) * push
       input.y = (dy / length) * push
     }
+  }
+
+  input.spin = 0
+  if (held.look) {
+    const across = held.look.x / aspect
+    const travel = (held.look.x - anchor.look.x) / aspect
+    const depth = (past: number) => Math.min(Math.max(past / TURN_RAMP, 0), 1)
+    if (travel > TURN_TRAVEL) input.spin = -TURN_SPEED * depth(across - TURN_RIGHT_FROM)
+    else if (travel < -TURN_TRAVEL) input.spin = TURN_SPEED * depth(TURN_LEFT_FROM - across)
   }
 }
 
@@ -173,9 +193,10 @@ export function disableHands() {
   diag.hands = 'off'
 }
 
-// The move stick as it stands now, and how far the look pinch has dragged since the last call, in radians.
-export function takeHandInput() {
+// The move stick as it stands now, and how far the look pinch has turned the view over this frame, in radians.
+export function takeHandInput(delta: number) {
   Object.assign(taken, input)
+  taken.yaw += input.spin * delta
   input.yaw = input.pitch = 0
   return taken
 }

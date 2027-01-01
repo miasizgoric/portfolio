@@ -264,7 +264,7 @@ export function CameraRig() {
       }
     }
     const phoneTurn = takeTurn()
-    const hand = takeHandInput()
+    const hand = takeHandInput(delta)
     target.current.yaw += phoneTurn.yaw + hand.yaw
     target.current.pitch = THREE.MathUtils.clamp(target.current.pitch + phoneTurn.pitch + hand.pitch, -PITCH_LIMIT, PITCH_LIMIT)
     if (turnLeft) target.current.yaw += KEY_TURN_SPEED * delta
