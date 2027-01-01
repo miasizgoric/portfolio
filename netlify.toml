@@ -9,3 +9,26 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    # Only the page itself may use the camera, for hand control; the rest it never asks for, so a script that got in could not either.
+    Permissions-Policy = "camera=(self), microphone=(), geolocation=(), payment=()"
+    # Report-only on purpose: it blocks nothing and only lists in the console what it would have blocked, so the scene cannot break while the policy is tuned.
+    # style-src needs 'unsafe-inline' because React and framer-motion write style attributes.
+    Content-Security-Policy-Report-Only = """\
+      default-src 'self'; \
+      script-src 'self' 'wasm-unsafe-eval'; \
+      style-src 'self' 'unsafe-inline'; \
+      img-src 'self' data: blob:; \
+      font-src 'self'; \
+      connect-src 'self' https://api.open-meteo.com; \
+      worker-src 'self' blob:; \
+      object-src 'none'; \
+      base-uri 'self'; \
+      form-action 'self'; \
+      frame-ancestors 'none'"""
