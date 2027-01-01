@@ -18,9 +18,9 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     # Only the page itself may use the camera, for hand control; the rest it never asks for, so a script that got in could not either.
     Permissions-Policy = "camera=(self), microphone=(), geolocation=(), payment=()"
-    # Report-only on purpose: it blocks nothing and only lists in the console what it would have blocked, so the scene cannot break while the policy is tuned.
+    # Enforced: anything not listed here is blocked, so a new outside script, font or API has to be added before it will work.
     # style-src needs 'unsafe-inline' because React and framer-motion write style attributes.
-    Content-Security-Policy-Report-Only = """\
+    Content-Security-Policy = """\
       default-src 'self'; \
       script-src 'self' 'wasm-unsafe-eval'; \
       style-src 'self' 'unsafe-inline'; \
