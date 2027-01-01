@@ -16,6 +16,7 @@ export const diag = {
   gpu: '',
   // where the phone-tilt look stands: off, refused, waiting for a reading, live
   tilt: 'off',
+  hands: 'off',
 }
 
 function pushError(message: string) {

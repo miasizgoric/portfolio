@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { rooms, PLAYER_START, EYE_HEIGHT } from '@/data/rooms'
 import { resolveMove, isInBounds, findRoomAt, groundHeightAt } from '@/lib/collision'
 import { dropTurn, takeTurn } from '@/lib/deviceTilt'
+import { takeHandInput } from '@/lib/handControl'
 import { DEBUG } from '@/lib/diagnostics'
 import { BASE_R as STICK_RADIUS } from '@/lib/stickPose'
 import { useGalleryStore } from '@/store/useGalleryStore'
@@ -263,8 +264,9 @@ export function CameraRig() {
       }
     }
     const phoneTurn = takeTurn()
-    target.current.yaw += phoneTurn.yaw
-    target.current.pitch = THREE.MathUtils.clamp(target.current.pitch + phoneTurn.pitch, -PITCH_LIMIT, PITCH_LIMIT)
+    const hand = takeHandInput()
+    target.current.yaw += phoneTurn.yaw + hand.yaw
+    target.current.pitch = THREE.MathUtils.clamp(target.current.pitch + phoneTurn.pitch + hand.pitch, -PITCH_LIMIT, PITCH_LIMIT)
     if (turnLeft) target.current.yaw += KEY_TURN_SPEED * delta
     if (turnRight) target.current.yaw -= KEY_TURN_SPEED * delta
 
@@ -276,7 +278,8 @@ export function CameraRig() {
     const isFlying = useGalleryStore.getState().flying
     const { up, down } = keys.current
 
-    const { x: stickX, y: stickY } = stick.current
+    // a finger on the stick wins over a hand in front of the camera
+    const { x: stickX, y: stickY } = stick.current.x || stick.current.y ? stick.current : hand
     const stickActive = stickX !== 0 || stickY !== 0
 
     if (forward || back || left || right || stickActive) {

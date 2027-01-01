@@ -21,6 +21,9 @@ interface GalleryState {
   releaseIntro: () => void
   setSceneReady: () => void
   setSceneFailed: () => void
+  // true while the webcam is steering
+  hands: boolean
+  setHands: (hands: boolean) => void
   paused: boolean
   setPaused: (paused: boolean) => void
   flying: boolean
@@ -42,6 +45,8 @@ export const useGalleryStore = create<GalleryState>((set) => ({
   releaseIntro: () => set({ introHeld: false }),
   setSceneReady: () => set({ sceneReady: true }),
   setSceneFailed: () => set({ sceneFailed: true }),
+  hands: false,
+  setHands: (hands) => set({ hands }),
   paused: false,
   setPaused: (paused) => set({ paused }),
   flying: false,

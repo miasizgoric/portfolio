@@ -28,6 +28,7 @@ export function DebugOverlay() {
           diag.gpu,
           `dpr ${window.devicePixelRatio}  ${innerWidth}x${innerHeight}`,
           `tilt: ${diag.tilt}`,
+          `hands: ${diag.hands}`,
           ...diag.errors,
         ].join('\n'),
       )

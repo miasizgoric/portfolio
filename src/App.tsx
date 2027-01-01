@@ -3,6 +3,7 @@ import { AnimatePresence } from 'framer-motion'
 import { Wordmark } from '@/ui/Wordmark'
 import { Sidebar } from '@/ui/Sidebar'
 import { TouchStick } from '@/ui/TouchStick'
+import { HandPreview } from '@/ui/HandPreview'
 import { MyWorkPage } from '@/ui/MyWorkPage'
 import { NoWebGL, SceneBoundary, canRunWebGL } from '@/ui/NoWebGL'
 import { useRoute } from '@/lib/route'
@@ -40,6 +41,7 @@ function App() {
       )}
       <Wordmark />
       <TouchStick />
+      <HandPreview />
       {DEBUG && <DebugOverlay />}
       <Sidebar onOpenMyWork={() => navigate(MY_WORK)} />
 

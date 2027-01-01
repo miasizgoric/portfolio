@@ -73,7 +73,6 @@ export function MyWorkPage({ onBack }: { onBack: () => void }) {
       >
         back
       </motion.button>
-      <MotionToggle />
 
       {/* `isolate` makes the scroller its own stacking context.
           Without it the panel and the title bar (z-10, z-20) join the page's stacking context and paint over the scroller's overlay scrollbar on touch screens, cutting the thumb into pieces. */}
@@ -86,16 +85,19 @@ export function MyWorkPage({ onBack }: { onBack: () => void }) {
           <section className="sticky top-0 z-0 h-dvh" style={{ marginBottom: '-100dvh' }}>
             <div className="mw-lift relative h-full">
               <div className="flex h-full items-center justify-center">
-                <motion.p
+                <motion.div
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.9, delay: 1.2, ease: SOFT_EASE }}
-                  className={BLURB}
+                  className="flex flex-col items-center gap-6"
                 >
-                  a walkable 3d gallery built with react, typescript and three.js. the terrain, forest,
-                  reeds and sea are generated in code, and the sky follows the real weather in zagreb.
-                  the concept, direction and artwork are my own.
-                </motion.p>
+                  <p className={BLURB}>
+                    a walkable 3d gallery built with react, typescript and three.js. the terrain, forest,
+                    reeds and sea are generated in code, and the sky follows the real weather in zagreb.
+                    the concept, direction and artwork are my own.
+                  </p>
+                  <MotionToggle />
+                </motion.div>
               </div>
             </div>
           </section>
