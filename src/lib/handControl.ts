@@ -58,6 +58,7 @@ let raf = 0
 let lastVideoTime = -1
 // one frame at a time: the next is only sent once the last has come back
 let busy = false
+let starting: Promise<string | null> | null = null
 
 export const pinches = () => held
 
@@ -195,7 +196,15 @@ function watch(worker: Worker) {
 }
 
 // Resolves to null once the camera is being read, or to the reason it cannot be.
-export async function enableHands(): Promise<string | null> {
+// The switch can be pressed again after leaving My Work mid-start, and a second camera stream would never be stopped.
+export function enableHands(): Promise<string | null> {
+  starting ??= startHands().finally(() => {
+    starting = null
+  })
+  return starting
+}
+
+async function startHands(): Promise<string | null> {
   let stream: MediaStream | undefined
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' } })

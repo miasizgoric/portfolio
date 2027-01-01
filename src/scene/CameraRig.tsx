@@ -111,6 +111,8 @@ export function CameraRig() {
   const stick = useRef({ x: 0, y: 0 })
   const lastSpace = useRef(0)
   const fallSpeed = useRef(0)
+  // true from take-off until the visitor has risen to standing height after landing
+  const landing = useRef(false)
 
   useEffect(() => {
     if (!DEBUG) return
@@ -280,6 +282,9 @@ export function CameraRig() {
     const isFlying = useGalleryStore.getState().flying
     const up = keys.current.up || hand.lift > 0
     const down = keys.current.down || hand.lift < 0
+    if (isFlying) landing.current = true
+    // A landing leaves the eye closer to the surface than it stands, so the feet are read as in flight or a roof would count as above them.
+    const feetY = camera.position.y - (landing.current ? FLY_CLEARANCE : EYE_HEIGHT)
 
     // a finger on the stick wins over a hand in front of the camera
     const { x: stickX, y: stickY } = stick.current.x || stick.current.y ? stick.current : hand
@@ -306,7 +311,7 @@ export function CameraRig() {
           camera.position.x += move.x
           camera.position.z += move.z
         } else {
-          const [nx, nz] = resolveMove(rooms, camera.position.x, camera.position.z, move.x, move.z, camera.position.y - EYE_HEIGHT)
+          const [nx, nz] = resolveMove(rooms, camera.position.x, camera.position.z, move.x, move.z, feetY)
           camera.position.x = nx
           camera.position.z = nz
         }
@@ -324,12 +329,7 @@ export function CameraRig() {
     }
 
     // Landing on a roof or a sea stack keeps the visitor standing there instead of dropping to the terrain or the room floor underneath.
-    const groundY = groundHeightAt(
-      rooms,
-      camera.position.x,
-      camera.position.z,
-      camera.position.y - (isFlying ? FLY_CLEARANCE : EYE_HEIGHT),
-    )
+    const groundY = groundHeightAt(rooms, camera.position.x, camera.position.z, feetY)
 
     if (isFlying) {
       fallSpeed.current = 0
@@ -349,6 +349,7 @@ export function CameraRig() {
         fallSpeed.current = 0
         camera.position.y = THREE.MathUtils.damp(camera.position.y, standY, 12, delta)
       }
+      if (camera.position.y > standY - 0.05) landing.current = false
     }
 
     // The screens in a room only switch on once the visitor walks in.
