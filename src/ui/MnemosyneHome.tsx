@@ -1,12 +1,12 @@
 import { Component, lazy, Suspense, useRef, useState, type ReactNode } from 'react'
 import { motion, useInView } from 'framer-motion'
 import { accentOf, severityOf, zLabelOf, type BrainRegion } from '@/data/brainRegions'
+import { SOFT_EASE } from './easing'
 import { canRunWebGL } from './NoWebGL'
 
 // The 3D view loads on its own, once the page is about to reach it
 const BrainCanvas = lazy(() => import('./BrainCanvas'))
 
-const SOFT_EASE = [0.22, 1, 0.36, 1] as const
 const NAV = ['New Entry', 'History', 'Settings']
 // the app's own palette, so this reads as another application inside the page
 const APP = { bg: '#0a0a0a', surface: '#141414', line: '#2a2a2a', dim: '#9a9a9a', mute: '#6a6a6a' }

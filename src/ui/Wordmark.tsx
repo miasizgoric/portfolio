@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { FlippingWordSwap } from '@/components/ui/flipping-word-swap'
+import { TOUCH } from '@/lib/device'
 import { selectIntroVisible, useGalleryStore } from '@/store/useGalleryStore'
+import { SOFT_EASE } from './easing'
 import { ScrambleText } from './ScrambleText'
 
-const SOFT_EASE = [0.22, 1, 0.36, 1] as const
 const KEY_HINTS = ['use wasd to move', 'use arrows to move', 'double-tap space to fly']
 // On a phone the instructions morph into the suggestion to switch to a desktop.
 const TOUCH_HINTS = ['drag left to move', 'drag right to look', 'for a better experience\nuse a desktop computer']
-const TOUCH = window.matchMedia('(pointer: coarse)').matches
 const HINT_WORDS = TOUCH ? TOUCH_HINTS : KEY_HINTS
 // How long the finished wordmark stays up before the scene is revealed.
 const RESOLVED_BEAT_MS = 900

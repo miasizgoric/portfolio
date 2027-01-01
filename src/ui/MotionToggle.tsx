@@ -1,11 +1,9 @@
 import { useState } from 'react'
+import { TOUCH } from '@/lib/device'
 import { disableTilt, enableTilt, isTiltOn } from '@/lib/deviceTilt'
 import { disableHands, enableHands } from '@/lib/handControl'
 import { useGalleryStore } from '@/store/useGalleryStore'
 import { GLASS_BLUR, NIGHT_GLASS } from './glass'
-
-// Touch devices look around by tilting, desktops are steered by hand in front of the webcam.
-const TOUCH = window.matchMedia('(pointer: coarse)').matches
 
 const HAND_GUIDE = [
   ['pinch, left side', 'walk'],
@@ -21,6 +19,7 @@ export function MotionToggle() {
   const [tilt, setTilt] = useState(isTiltOn)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  // Touch devices look around by tilting, desktops are steered by hand in front of the webcam.
   const on = TOUCH ? tilt : hands
 
   const toggle = async () => {

@@ -15,6 +15,7 @@ import { ToneMappingMode } from 'postprocessing'
 import * as THREE from 'three'
 import { useGalleryStore } from '@/store/useGalleryStore'
 import { DEBUG, diag, SCENE_FAILED } from '@/lib/diagnostics'
+import { TOUCH } from '@/lib/device'
 import { NoWebGL } from '@/ui/NoWebGL'
 import { FrameProbe } from './FrameProbe'
 import { RenderGate } from './RenderGate'
@@ -34,9 +35,7 @@ const TIERS = [
   { dpr: 0.8, ao: false, samples: 0 },
 ]
 
-// Phones and tablets: they throttle under sustained load, and they are the only devices with the glass stick, so only they pay for its refraction pass.
-const TOUCH = window.matchMedia('(pointer: coarse)').matches
-
+// Phones and tablets throttle under sustained load.
 // A phone that heats up after a minute or two dips to the 40s, and at 40 fps the picture still looks smooth while a drop to dpr 1 without antialiasing looks broken.
 // So touch devices start on this tier, keep it through ordinary dips, and only go lower if the frame rate collapses.
 const TOUCH_FLOOR = 3
@@ -172,6 +171,7 @@ export function Experience() {
           <BrightnessContrast contrast={0.06} />
           <Vignette offset={0.26} darkness={0.42} />
           <Noise opacity={0.016} premultiply />
+          {/* only touch devices have the glass stick, so only they pay for its refraction pass */}
           {TOUCH && <StickLens />}
         </EffectComposer>
       )}

@@ -3,11 +3,12 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { OrbitControls, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { BRAIN_REGIONS, severityOf, type BrainRegion } from '@/data/brainRegions'
+import { TOUCH } from '@/lib/device'
 
 const MODEL = '/models/human-brain.glb'
 const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 // A fingertip is far bigger than a pointer, and the pointing targets are small on a phone's screen.
-const TOUCH_HIT_SCALE = window.matchMedia('(pointer: coarse)').matches ? 1.8 : 1
+const TOUCH_HIT_SCALE = TOUCH ? 1.8 : 1
 
 const VERT = `
 varying vec3 vPos;

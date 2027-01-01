@@ -29,6 +29,9 @@ const TURN_SPEED = 1.8
 const SMOOTHING = 0.6
 // a palm or fist has to be held this long, so a hand passing through the shape does not take off
 const POSE_HOLD_MS = 400
+// Tip to wrist over middle joint to wrist: about 0.7 in a fist and 1.4 or more in an open palm, while the loosely curled fingers of a pinch sit between 1 and 1.2 and must match neither.
+const FOLDED = 0.9
+const STRAIGHT = 1.25
 
 type Role = 'move' | 'look'
 interface Point {
@@ -86,13 +89,13 @@ function release() {
 }
 
 // Read from the metric 3d points, as a finger aimed at the camera looks folded in the flat picture.
-// A finger is out when its tip is farther from the wrist than its middle joint; the thumb when its tip is farther from the base of the little finger than its last joint.
+// The thumb is out when its tip is farther from the base of the little finger than its last joint.
 function shapeOf(points: Landmark[]): 'palm' | 'fist' | null {
   const distance = (a: number, b: number) =>
     Math.hypot(points[a].x - points[b].x, points[a].y - points[b].y, points[a].z - points[b].z)
-  const out = [8, 12, 16, 20].filter((tip) => distance(0, tip) > distance(0, tip - 2) * 1.1).length
-  if (out === 0) return 'fist'
-  return out === 4 && distance(4, 17) > distance(3, 17) * 1.05 ? 'palm' : null
+  const reach = [8, 12, 16, 20].map((tip) => distance(0, tip) / (distance(0, tip - 2) || 1))
+  if (reach.every((r) => r < FOLDED)) return 'fist'
+  return reach.every((r) => r > STRAIGHT) && distance(4, 17) > distance(3, 17) * 1.05 ? 'palm' : null
 }
 
 // The picture is mirrored, so that moving a hand to the right moves it right on screen.
@@ -116,10 +119,15 @@ function applyLift(shapes: ReturnType<typeof shapeOf>[]) {
 }
 
 function applyHands(hands: NormalizedLandmark[][], world: Landmark[][], aspect: number) {
-  const shapes = world.map(shapeOf)
-  applyLift(shapes)
+  const seen = hands.map((points, i) => {
+    const hand = readHand(points, aspect)
+    const shape = shapeOf(world[i])
+    // thumb and finger together with the others straight is a pinch, not a palm
+    return { hand, shape: shape === 'palm' && hand.gap < PINCH_OFF ? null : shape }
+  })
+  applyLift(seen.map(({ shape }) => shape))
   // a fist brings thumb and finger together too, and must not count as a pinch
-  const free = hands.filter((_, i) => shapes[i] !== 'fist').map((points) => readHand(points, aspect))
+  const free = seen.filter(({ shape }) => shape !== 'fist').map(({ hand }) => hand)
 
   for (const role of ['move', 'look'] as const) {
     const last = held[role]

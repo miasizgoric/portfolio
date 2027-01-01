@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { motion } from 'framer-motion'
 import { FlippingWordSwap } from '@/components/ui/flipping-word-swap'
 import { ContactFooter } from './ContactFooter'
+import { SOFT_EASE } from './easing'
 import { MnemosyneHome } from './MnemosyneHome'
 import { MotionToggle } from './MotionToggle'
 import { ScrambleText } from './ScrambleText'
 
-const SOFT_EASE = [0.22, 1, 0.36, 1] as const
 // the short description under a project, the same voice for the page and for each project
 const BLURB = 'max-w-md px-8 text-center font-mono text-[11px] lowercase leading-relaxed tracking-[0.1em] text-white/55'
 const TITLE_WORDS = ['my work', 'mnemosyne']
