@@ -22,7 +22,7 @@ const DAY_GLASS = {
   lensFill: 'radial-gradient(circle at 64% 64%, transparent 60%, rgba(255,255,255,0.26) 78%, transparent 94%), radial-gradient(circle at 36% 36%, transparent 66%, rgba(255,255,255,0.12) 82%, transparent 96%), radial-gradient(circle at 34% 24%, rgba(255,255,255,0.45), transparent 40%), linear-gradient(160deg, rgba(255,255,255,0.03), rgba(255,255,255,0.08))',
 }
 
-const NIGHT_GLASS = {
+export const NIGHT_GLASS = {
   fill: 'linear-gradient(to top, rgba(160,190,230,0.08), transparent 45%), linear-gradient(145deg, rgba(236,244,255,0.1), rgba(120,140,170,0.03))',
   rim: 'linear-gradient(150deg, rgba(255,255,255,0.38), rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.24))',
   bubbleSheen: 'radial-gradient(circle at calc(100% - 32px) 15px, rgba(255,255,255,0.24), transparent 22px)',

@@ -14,7 +14,7 @@ export const diag = {
   errors: [] as string[],
   info: '',
   gpu: '',
-  // where the phone-tilt look stands: off, blocked, waiting for a tap, live
+  // where the phone-tilt look stands: off, refused, waiting for a reading, live
   tilt: 'off',
 }
 

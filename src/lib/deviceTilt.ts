@@ -49,59 +49,38 @@ function onOrientation(e: DeviceOrientationEvent) {
   diag.tilt = 'live'
 }
 
-// Starts listening and returns the way back out.
-// iOS only hands out motion data after a tap, so there the permission is asked from the end of the first touch.
-export function startDeviceTilt(): () => void {
-  // Motion sensors are withheld from plain http pages, which includes a dev server opened by its network address: the event class is missing there, and nothing arrives with or without a prompt.
-  if (!window.isSecureContext) {
-    diag.tilt = 'blocked: the page is not on https'
-    return () => {}
+let on = false
+
+export const isTiltOn = () => on
+
+// Must be called straight from a tap: iOS only shows its permission prompt in response to one.
+// Resolves to null once the sensors are being read, or to the reason they cannot be.
+export async function enableTilt(): Promise<string | null> {
+  const refuse = (reason: string) => {
+    diag.tilt = reason
+    return reason
   }
-  if (typeof DeviceOrientationEvent === 'undefined') {
-    diag.tilt = 'this browser has no motion sensors'
-    return () => {}
-  }
+  // Motion sensors are withheld from plain http pages, which includes a dev server opened by its network address.
+  if (!window.isSecureContext) return refuse('needs https')
+  if (typeof DeviceOrientationEvent === 'undefined') return refuse('no motion sensors')
 
   const events = DeviceOrientationEvent as unknown as OrientationEvents
-  let asking = false
-  const listen = () => {
-    diag.tilt = 'allowed, waiting for the first reading'
-    window.addEventListener('deviceorientation', onOrientation)
-  }
-  const ask = () => {
-    if (asking || !events.requestPermission) return
-    asking = true
-    diag.tilt = 'asking for permission'
-    events
-      .requestPermission()
-      .then(
-        (state) => {
-          window.removeEventListener('touchend', ask)
-          if (state === 'granted') listen()
-          else diag.tilt = 'permission refused'
-        },
-        // refused outside a gesture: stay armed for the next tap
-        () => {
-          diag.tilt = 'permission needs a tap, waiting for the next one'
-        },
-      )
-      .finally(() => {
-        asking = false
-      })
-  }
-
   if (events.requestPermission) {
-    diag.tilt = 'waiting for a tap to ask for permission'
-    window.addEventListener('touchend', ask)
-  } else listen()
-
-  return () => {
-    window.removeEventListener('touchend', ask)
-    window.removeEventListener('deviceorientation', onOrientation)
-    last = null
-    dropTurn()
-    diag.tilt = 'off'
+    const state = await events.requestPermission().catch(() => 'denied' as const)
+    if (state !== 'granted') return refuse('access refused')
   }
+  on = true
+  diag.tilt = 'allowed, waiting for the first reading'
+  window.addEventListener('deviceorientation', onOrientation)
+  return null
+}
+
+export function disableTilt() {
+  on = false
+  window.removeEventListener('deviceorientation', onOrientation)
+  last = null
+  dropTurn()
+  diag.tilt = 'off'
 }
 
 // How far the phone has turned since the last call, in radians, for the camera to add to where it looks.

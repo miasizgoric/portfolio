@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { FlippingWordSwap } from '@/components/ui/flipping-word-swap'
 import { ContactFooter } from './ContactFooter'
 import { MnemosyneHome } from './MnemosyneHome'
+import { MotionToggle } from './MotionToggle'
 import { ScrambleText } from './ScrambleText'
 
 const SOFT_EASE = [0.22, 1, 0.36, 1] as const
@@ -72,6 +73,7 @@ export function MyWorkPage({ onBack }: { onBack: () => void }) {
       >
         back
       </motion.button>
+      <MotionToggle />
 
       {/* `isolate` makes the scroller its own stacking context.
           Without it the panel and the title bar (z-10, z-20) join the page's stacking context and paint over the scroller's overlay scrollbar on touch screens, cutting the thumb into pieces. */}
