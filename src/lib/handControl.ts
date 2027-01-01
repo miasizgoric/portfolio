@@ -16,10 +16,8 @@ const PINCH_OFF = 0.5
 const SAME_HAND = 0.25
 // distances are in picture heights
 const STICK_DEAD = 0.02
-// while the prototype is being tuned, ?look=1.5 or ?walk=0.7 in the address scales either sensitivity
-const tuning = (name: string) => Number(new URLSearchParams(location.search).get(name)) || 1
-const STICK_FULL = 0.14 / tuning('walk')
-const LOOK_SPEED = 3 * tuning('look')
+const STICK_FULL = 0.117
+const LOOK_SPEED = 2.4
 // A look pinch held near the side of the picture keeps turning, so the visitor can face backwards without dragging again and again.
 // The shares are of the picture width; the turn to the left starts near the middle, as the right hand cannot comfortably reach the far side.
 const TURN_RIGHT_FROM = 0.8
